@@ -6,9 +6,9 @@ player can legitimately see them.
 
 This documentation has two pages:
 
-- [**API**](api.md) - how other plugins can query per-player visibility, reveal terrain, and
+- [**API**](API) - how other plugins can query per-player visibility, reveal terrain, and
   reset a player through the `RaytraceAPI`.
-- [**Grids**](grids.md) - how the block and entity grids work: cells, rays, scans, budgets, and
+- [**Grids**](Grids) - how the block and entity grids work: cells, rays, scans, budgets, and
   the trade-offs between CPU cost and precision.
 
 Start with whichever page matches what you want to do: integrate Raytrace into your plugin, or
