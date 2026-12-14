@@ -3,7 +3,7 @@
 `com.heonezen.raytrace.api.RaytraceAPI` is the whole surface. It answers one question - *what does this player see right now?* - and
 lets you change the answer for one cell or one player.
 
-The API is the same on all three builds. Only the types differ: the plugin takes Bukkit's `Player`, `Entity` and `World`; the mods
+The API is the same on all four builds. Only the types differ: the plugin takes Bukkit's `Player`, `Entity` and `World`; the mods
 take the game's own objects passed as `Object`, because they compile against no Minecraft version.
 
 ## Getting the instance
@@ -21,12 +21,13 @@ safe to call from any thread, and both are cheap - call them where you need them
 
 ## The contract
 
-- **Reads are thread-safe.** `isBlockVisible`, `isBlockHidden`, `isEntityVisible`, `isEntityHidden`, `isWorldProtected` and
-  `isBypassed` may be called from any thread.
-- **Writes are not.** `forceRevealBlock` and `resetPlayer` must run on the server's main thread; on Folia, on the thread that owns
-  that player's region.
-- **A wrong object is a mistake, not a crash.** The mods take `Object`, so a `ServerLevel` passed where a `ServerPlayer` belongs
-  throws `IllegalArgumentException` naming the type it got, instead of a `NullPointerException` from inside the engine.
+- **Every method is safe on any thread.** `isBlockVisible`, `isBlockHidden`, `isEntityVisible`, `isEntityHidden`,
+  `isWorldProtected` and `isBypassed` answer at once. `forceRevealBlock` and `resetPlayer` run at once when called on the thread that
+  owns the player - the server's main thread, or on Folia the thread of that player's region - and are handed to it from any other
+  thread, so they take effect a moment later there.
+- **A wrong object is a mistake, not a crash.** A missing player, and on the mods any object of the wrong type (they take `Object`),
+  throws `IllegalArgumentException` naming what it got, instead of a `NullPointerException` from inside the engine. A null entity or
+  world is not an error: the entity counts as not hidden, the world as not protected.
 - **Nothing is persisted.** The API changes what a client is sent now; a restart, a reload or a world change resets it.
 
 ## Methods
@@ -36,10 +37,10 @@ safe to call from any thread, and both are cheap - call them where you need them
 | `isAvailable()` | `boolean` | whether Raytrace is running |
 | `get()` | `RaytraceAPI` or null | the instance |
 | `isBypassed(player)` | `boolean` | spectator, or `raytrace.bypass` (re-read every 2 s) |
-| `isBlockVisible(viewer, x, y, z)` | `boolean` | the viewer has earned the cell holding that block |
-| `isBlockHidden(viewer, x, y, z)` | `boolean` | the opposite |
-| `isEntityVisible(viewer, entity)` | `boolean` | that entity is currently sent to that viewer |
-| `isEntityHidden(viewer, entity)` | `boolean` | the opposite |
+| `isBlockVisible(viewer, x, y, z)` | `boolean` | the viewer's client has the real block: no terrain masking in that world, the block lies above the masked terrain, the viewer has earned its cell, or the viewer is exempt |
+| `isBlockHidden(viewer, x, y, z)` | `boolean` | the opposite: the client is sent a fake block there |
+| `isEntityVisible(viewer, entity)` | `boolean` | Raytrace does not withhold that entity from the viewer (whether the server tracks it for them is the server's business) |
+| `isEntityHidden(viewer, entity)` | `boolean` | Raytrace withholds that entity from the viewer |
 | `isWorldProtected(world)` | `boolean` | the protection is on in that world |
 | `forceRevealBlock(viewer, x, y, z)` | `void` | reveal the cell holding that block to that viewer now |
 | `resetPlayer(player)` | `void` | re-evaluate everything for that player, as on a teleport |
@@ -77,7 +78,7 @@ A teleport the server did not perform itself (a plugin's `/spawn`, a portal of y
 the player where it was. Tell it:
 
 ```java
-// on the player's thread, after the move
+// after the move (on the player's thread it takes effect at once)
 RaytraceAPI api = RaytraceAPI.get();
 if (api != null) {
     api.resetPlayer(player);                 // re-evaluate everything, as on a vanilla teleport
@@ -138,8 +139,9 @@ if (block != null) {
 | Build | What your project needs |
 | --- | --- |
 | Paper / Folia | `depend: [Raytrace]` in `plugin.yml`, Raytrace jar as `provided` |
-| Fabric | `"depends": {"raytrace": ">=1.0.5"}` in `fabric.mod.json`, jar as `compileOnly` |
+| Fabric | `"depends": {"raytrace": ">=1.0.6"}` in `fabric.mod.json`, jar as `compileOnly` |
 | NeoForge | `[[dependencies.you]] modId="raytrace"` in `neoforge.mods.toml`, jar as `compileOnly` |
+| Forge | `[[dependencies.you]] modId="raytrace"` in `mods.toml`, jar as `compileOnly` |
 
 The `depend` is not optional on Paper: it is what puts both plugins in one class loader group, so `RaytraceAPI` resolves to
 Raytrace's own class and `get()` returns its instance. Without it you get a `NoClassDefFoundError`, or a second copy of the class
