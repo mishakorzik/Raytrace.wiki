@@ -9,7 +9,7 @@ There are two grids, and they are independent:
 | Grid | Option | What it is |
 | --- | --- | --- |
 | Terrain | `grids.blocks.size` | the cube of blocks that turns real at once, 1 to 16 |
-| Entities | `grids.entities.size` | how many points across an entity's body are tested, 1 to 9 (4 means up to 4x4 = 16 rays) |
+| Entities | `grids.entities.size` | how many points across an entity's body are tested, 1 to 16 (8 means up to 8x8 = 64 rays) |
 
 ## How a cell becomes real
 
@@ -45,11 +45,11 @@ The numbers below are starting points, not measurements. The only measurement th
 grids:
   blocks:
     size: 4
-    target-total-rays: 8000  # cells are half as wide, so rays must be twice as dense in each axis
+    target-total-rays: 8000      # cells are half as wide, so rays must be twice as dense in each axis
     max-scan-micros: 3000
     max-scan-micros-per-tick: 12000
     max-steps-per-scan: 250000
-    max-revealed-blocks-per-scan: 32768  # 512 cells of 64 blocks
+    max-revealed-blocks-per-scan: 32768   # 512 cells of 64 blocks
     scan-ticks: 2
 ```
 
@@ -79,7 +79,7 @@ grids:
 grids:
   blocks:
     size: 16
-    target-total-rays: 800  # cells are twice as wide, so a quarter of the rays covers the same directions
+    target-total-rays: 800       # cells are twice as wide, so a quarter of the rays covers the same directions
     max-scan-micros: 1500
     max-scan-micros-per-tick: 6000
     max-steps-per-scan: 120000
@@ -122,14 +122,14 @@ Rules of thumb:
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `size` | 4 | sample points across the body: 4 means up to 16 rays. A clearly visible entity costs one ray |
-| `scan-ticks` | 2 | how often hidden entities are rechecked; an entity is skipped while neither it nor the player moved |
+| `size` | 8 | sample points across the body: 8 means up to 64 rays. A clearly visible entity costs one ray |
+| `scan-ticks` | 2 | how often hidden entities are rechecked; an entity is skipped while neither it nor the player moved and no block next to the line between them changed |
 | `scan-radius-blocks` | 128 | only entities within this box are checked - keep it at least the server's entity tracking range |
 | `occlusion-blocks` | 1 | solid blocks between the eye and the entity that hide it; also how deep terrain turns real |
 | `max-scan-micros` | 500 | time one player's entity check may take |
 | `max-scan-micros-per-tick` | 4000 | time all players' entity checks together may take per tick |
 
-`size: 2` is cheap but a mob half behind a corner may vanish too early. `size: 6` gives smoother edges and costs more for every
+`size: 4` is cheap but a mob seen through a small hole may vanish. `size: 12` gives smoother edges and costs more for every
 entity that is actually hidden. `occlusion-blocks: 2` keeps entities visible behind thin cover - fewer pop-ins, weaker protection.
 
 ## Common mistakes
